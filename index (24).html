@@ -1,0 +1,98 @@
+<!doctype html><html lang=th><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>YFSC • ตรวจนับพาเลท</title><link rel=icon href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#182f4c;font:15px/1.55 Tahoma,Arial,sans-serif}header{background:#112f51;color:white}main,header div{max-width:1220px;margin:auto;padding:0 4%}header div,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header div{height:68px}strong{font:bold italic 24px Arial;letter-spacing:-1px;border-bottom:4px solid #ff913c}header span{border-left:1px solid #607893;padding-left:16px}h1{font-size:27px;margin:0}h2{font-size:20px;margin:0}.right{margin-left:auto}small,sub{display:block;color:#63778c;font-size:13px}button,input,select,textarea{font:inherit;border-radius:8px;padding:9px 13px;border:1px solid #ccd7e3;background:white;color:inherit;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#1371cf;color:#1366bf}.blue,.blue:hover{background:#105cba;color:white;border-color:#105cba}.top{margin:32px 0 22px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:24px}article,section,dialog{background:white;border:1px solid #dde5ee;border-radius:14px;box-shadow:0 3px 6px #16395905;padding:20px}article{position:relative;color:#53677d}article b{font: bold 32px Arial;display:block;margin:10px 0;color:#12345b}article svg{position:absolute;right:14px;top:15px}section{padding:0;overflow:hidden;margin-bottom:25px}.bar{padding:17px 20px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:12px 13px;border-top:1px solid #e9eef4;font-size:14px}td:first-child,th:first-child{text-align:left;padding-left:20px;font-weight:bold;position:sticky;left:0;background:white}th,th:first-child{background:#f5f8fc;color:#4c647d;font-size:13px}td button{padding:4px 8px;font-size:13px;color:#115cb1;border:0;background:#edf5ff}td button+button{margin-left:5px}.pill{padding:4px 10px;border-radius:15px;color:#985400;background:#fff4de;font-size:13px}.ok{color:#047454;background:#def7ec}.bad{color:#bc3e29}dialog{width:680px;color:inherit;max-height:92dvh}dialog::backdrop{background:#0a234574}label{display:block;flex:1;min-width:120px;font-size:14px}label input,textarea{display:block;width:100%;margin-top:4px}.grid{display:grid;gap:9px;grid-template-columns:repeat(3,1fr)}h3{border-top:1px solid #dee7ef;margin:15px 0 8px;padding-top:10px;font-size:16px}p{overflow-wrap:anywhere}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#12375e;color:white;padding:12px 22px;border-radius:10px}#toast:empty{display:none}progress{width:90%;accent-color:#087c66;height:9px} @media(max-width:760px){.cards{grid-template-columns:1fr 1fr;gap:9px}article{padding:12px}article svg{width:26px;top:9px;right:7px}article b{font-size:25px}.grid{grid-template-columns:1fr 1fr}h1{font-size:23px}.top{margin:18px 0}.right{margin-left:0}.bar{padding:12px}header div{height:56px}td,th{padding:10px 8px}td:first-child,th:first-child{padding-left:10px}dialog{padding:14px}}
+.variance{font-weight:700;font-size:13px;line-height:1.65}.short{color:#b32722}.over{color:#985000}.equal{color:#08734e}.compare{background:#f7faff;line-height:1.6}.compare button{margin-top:3px}
+</style>
+<header><div><strong>YFSC</strong><span>ระบบควบคุมพาเลท</span></div></header><main><div class="flex top"><div><h1 id="title">ตรวจนับพาเลทรายเดือน</h1><small id="due"></small></div><input class=right type=month id=m aria-label="เดือนที่นับ"><button id=reload>↻ รีเฟรช</button></div><div id=app>กำลังโหลดข้อมูล…</div></main><dialog id=d></dialog><div id=toast role=status></div>
+<script>
+// ===== ตั้งค่า: ใส่ URL ของ Apps Script Web app (ลงท้ายด้วย /exec) =====
+const API='https://script.google.com/macros/s/AKfycbxwSyxIIvyDLJfJxHorxD1_d9oWnYTGQdnH3j967jaYv7yHsQ-oUn6VPLjp4uZJeKSU/exec'
+// ======================================================================
+const $=id=>document.getElementById(id),m=$('m'),d=$('d'),app=$('app'),brands=['YFSC','CHEP','LOSCAM','PCC'],base=['วางสินค้า','เปล่า','รอเคลม','ชำรุด'],fields=[['แต้มแดง','แต้มเหลือง',...base],base,[...base,'คืน/ขาย'],['วางสินค้า','เปล่า','ชำรุด']],sum=a=>a.reduce((x,y)=>x+y,0),fmt=x=>x==null?'—':x.toLocaleString('en-US'),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),today=new Date(Date.now()+25200000).toISOString().slice(0,10)
+let token=location.hash.slice(1),sites=[],rows=[],owner,filter='',timer
+let stocks={},report=null;m.value=new URLSearchParams(location.search).get('month')==='2026-11'?'2026-11':today.slice(0,7)
+function time(s){return new Date(s).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})}
+function totals(c){return [0,6,10,15].map((n,i)=>sum(c.nums.slice(n,n+fields[i].length)))}
+async function load(action,place,data,previous){
+if(!m.value)return
+if(!API||API.startsWith('PASTE_')){app.textContent='ยังไม่ได้ตั้งค่า API: แก้ค่า API ในไฟล์ index.html ให้เป็น URL ของ Apps Script';return}
+let month=m.value
+m.disabled=true
+try{
+// ไม่ใส่ Content-Type เพื่อให้เป็น text/plain (ไม่ติด CORS preflight ของ Apps Script)
+let res=await fetch(API,{method:'POST',body:JSON.stringify({month,token,action,place,data,previous})})
+let v=await res.json()
+if(v.error)throw Error(v.error)
+;({sites,rows,owner,report,stocks}=v)
+d.close();render()
+if(action){$('toast').textContent='บันทึกเรียบร้อย • '+place;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3500)}
+}catch(e){if(d.open)alert(e.message);else app.textContent=e.message}finally{m.disabled=false}
+}
+m.onchange=()=>{filter='';load()};$('reload').onclick=()=>load()
+addEventListener('hashchange',()=>{token=location.hash.slice(1);filter='';load()})
+function card(title,n,sub,color,path){return '<article>'+title+'<svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="'+color+'" opacity=".10"/><path d="'+path+'" stroke="'+color+'" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><b>'+n+'</b><small>'+sub+'</small></article>'}
+function variance(value,net=false){
+if(value==null)return '<small>—</small>'
+const tone=value<0?'short':value>0?'over':'equal'
+const word=value<0?'ขาด −':value>0?'เกิน +':net?'':'ตรงกัน '
+return '<small class="variance '+tone+'">'+(net?'สุทธิ ':'')+word+fmt(Math.abs(value))+'</small>'
+}
+function comparison(delta){
+const valid=delta?.filter(n=>n!=null)||[]
+if(!valid.length)return ''
+return variance(sum(valid),true)+'<small>เทียบ '+valid.length+'/'+brands.length+' ประเภท</small>'
+}
+function render(){
+let [y,mo]=m.value.split('-').map(Number),due=new Date(Date.UTC(y,mo,5)).toISOString().slice(0,10),late=today>=due
+$('due').textContent='ยอด ณ สิ้นเดือน • ส่งก่อนวันที่ 5/'+String(mo%12+1).padStart(2,'0')+'/'+(y+(mo===12?1:0))
+let done=0,total=0,diff=0,checked=0,body=''
+sites.forEach(({name},i)=>{
+let c=rows.find(r=>r.place===name&&r.kind==='count'),ref=stocks[name],a=c?totals(c):[null,null,null,null],delta=c&&ref?a.map((v,j)=>ref.nums[j]==null?null:v-ref.nums[j]):null
+if(c){done++;total+=sum(a)}if(delta){checked++;if(delta.some(Boolean))diff++}
+if(filter==='wait'&&c||filter==='done'&&!c||filter==='diff'&&!delta?.some(Boolean))return
+let tag=c?(new Date(Date.parse(c.stamp)+25200000).toISOString().slice(0,10)>=due?'ส่งล่าช้า':'ส่งแล้ว'):late?'เกินกำหนด':'ยังไม่ส่ง'
+body+='<tr><td>'+esc(name)+'</td><td><span class="pill '+(tag==='ส่งแล้ว'?'ok':'')+'">'+tag+'</span></td>'+a.map((x,j)=>'<td>'+fmt(x)+(owner?'<small style="color:#15649f">'+fmt(ref?.nums[j])+'</small>'+variance(delta?.[j]):'')+'</td>').join('')+'<td><b>'+fmt(c?sum(a):null)+'</b></td>'+(owner?'<td class=compare>'+comparison(delta)+'<button onclick="edit('+i+',true)">'+(delta?delta.some(Boolean)?'<span class=bad>พบส่วนต่าง</span>':delta.includes(null)?'ตรงเฉพาะที่เทียบ':'ตรงกัน':ref?'ดูยอดระบบ':'+ ยอดระบบ')+'</button>'+(ref?'<small>'+[...new Set(ref.months.filter(Boolean))].join(' / ')+'</small>':'')+'</td>':'')+'<td><button onclick="edit('+i+',false)">'+(c?'ดู / แก้ไข':'ส่งยอด')+'</button>'+(owner?'<button onclick="linkFor('+i+')">ลิงก์</button>':'')+'</td></tr>'
+})
+app.innerHTML=(owner?'<div class=cards>'+card('ส่งยอดแล้ว',done+' / '+sites.length,'<progress value="'+done+'" max="'+sites.length+'"></progress>','#048467','M9 18l6 6 12-13')+card('รอส่งยอด',sites.length-done,'แห่ง','#e68613','M18 9a9 9 0 1 0 .1 0 M18 13v6l4 2')+card('นับได้รวม',fmt(total),'ใบ • เฉพาะที่ส่งแล้ว','#1264cd','M8 23h20M10 26v-3M26 26v-3M10 20v-9h16v9zM18 11v9')+card('ยอดไม่ตรง',checked?diff:'—','เทียบแล้ว '+checked+' จาก '+done+' แห่ง','#bd4b48','M9 25h18L18 9zM18 15v4M18 22v.2')+'</div>':'')+'<section><div class="flex bar"><h2>'+(owner?'สถานะรายจุดนับ':'ส่งยอดประจำเดือน')+'</h2>'+(owner?'<select class=right id=f><option value="">ทุกสถานะ</option><option value=wait>รอส่งยอด</option><option value=done>ส่งแล้วทั้งหมด</option><option value=diff>ยอดไม่ตรง</option></select><button onclick="csv()">↓ CSV</button><button class=blue onclick="add()">＋ เพิ่มจุดนับ</button>':'')+'</div>'+(!owner&&sites.length?'<div class=bar>'+esc(sites[0].name)+' <button class=blue onclick="edit(0,false)">เปิดแบบนับพาเลท</button></div>':'')+'<div class=scroll><table><tr><th>DC / โรงงาน</th><th>สถานะ</th>'+brands.map(x=>'<th>'+x+'</th>').join('')+'<th>นับรวม (ใบ)</th>'+(owner?'<th>ส่วนต่าง (ใบ)</th>':'')+'<th>จัดการ</th></tr>'+body+'</table></div>'+(!body?'<p class=bar>ไม่พบจุดนับสำหรับรอบหรือสถานะนี้</p>':'')+'</section><small>กรอก 0 เมื่อไม่มีพาเลท • นับพาเลทแต่ละใบเพียงช่องเดียว'+(owner?' • ส่วนต่าง = ยอดนับจริง − ยอดระบบ แยกตามประเภท • CSV รวมทุกจุดนับในเดือนที่เลือก':'')+'</small>'
+if(owner)app.querySelector('section .bar').insertAdjacentHTML('afterend','<div style="padding:0 20px 14px">แต่ละช่องเรียงจากบนลงล่างตามยอดนับจริง • <span style="color:#15649f">ยอดระบบ</span> • <b class=short>ขาด (−)</b> / <b class=over>เกิน (+)</b> / <b class=equal>ตรงกัน (0)</b><small>ยอดสุทธิรวมเฉพาะประเภทที่มีทั้งสองยอด เครื่องหมาย — หมายถึงข้อมูลไม่พอเปรียบเทียบ</small><small>ใช้ยอดเดิมแยกตามจุดนับและประเภทจนกว่าจะมียอดใหม่ • กดปุ่มในช่องส่วนต่างเพื่อดูเดือนต้นทางหรือบันทึกยอดใหม่</small></div>')
+if(report){
+let lines=report.map(([n,y,h,l,label,extra])=>'<tr><td>'+esc(n)+'</td>'+[y,h,l,extra].map(x=>'<td class="'+(x<0?'bad':'')+'">'+fmt(x)+'</td>').join('')+'<td>'+esc(label||'—')+'</td></tr>').join('')
+app.querySelector('section').insertAdjacentHTML('beforebegin','<section><div class=bar><h2>รายงานอ้างอิง</h2><button onclick="document.getElementById(&quot;pdfRows&quot;).open=!document.getElementById(&quot;pdfRows&quot;).open">ดูตารางต้นฉบับ</button><details id=pdfRows><summary>ยอดปิดแยกประเภท (ใบ)</summary><div class=scroll><table><tr><th>จุดนับ</th><th>YFSC</th><th>CHEP</th><th>LOSCAM</th><th>พิเศษ</th><th>รายการแยก</th></tr>'+lines+'</table></div></details></div></section>')
+}
+if(owner){$('f').value=filter;$('f').onchange=e=>{filter=e.target.value;render()}}
+}
+function modal(title,html,save){
+d.innerHTML='<form id=form><div class=flex><h2>'+esc(title)+'</h2><button type=button style="margin-left:auto" onclick="d.close()">ปิด ×</button></div>'+html+(save?'<p><button class=blue style="width:100%">'+save+'</button></p>':'')+'</form>';d.showModal();d.scrollTop=0
+}
+function linkFor(i){
+modal(sites[i].name,'<p>ลิงก์นี้ใช้ดูและแก้ไขยอดของจุดนับนี้ทุกเดือน ส่งให้ผู้รับผิดชอบเท่านั้น ใครมีลิงก์นี้ก็ส่งยอดของจุดนับนี้ได้</p><input id=url readonly style="width:100%"><p><button type=button id=copy>คัดลอกลิงก์</button></p>')
+$('url').value=location.origin+location.pathname+'#'+sites[i].token
+$('copy').onclick=async()=>{$('url').select();try{await navigator.clipboard.writeText($('url').value);$('copy').textContent='คัดลอกแล้ว'}catch{alert('กด Ctrl+C เพื่อคัดลอก')}}
+}
+function add(){
+modal('เพิ่มจุดนับ','<p>เริ่มแสดงตั้งแต่ '+m.value+' เป็นต้นไป</p><label>ชื่อ DC หรือโรงงาน<input id=n required maxlength=60></label>','เพิ่มจุดนับ')
+$('form').onsubmit=e=>{e.preventDefault();filter='';load('add',$('n').value.trim())}
+}
+function edit(i,ref){
+let name=sites[i].name,kind=ref?'ref':'count',history=rows.filter(r=>r.place===name&&r.kind===kind),stock=ref?stocks[name]:null,old=history[0],c=rows.find(r=>r.place===name&&r.kind==='count'),k=0
+function input(x){let j=k++;return '<label>'+x+(ref?'<small>เดิม '+fmt(stock?.nums[j])+' • '+(stock?.months[j]||'ไม่มีข้อมูล')+'</small>':'')+'<input placeholder="'+(ref?fmt(stock?.nums[j]):'')+'"  type=number min="'+(ref?-99999999:0)+'" max=99999999 step=1 '+(ref?'':'inputmode=numeric required')+' value="'+(ref?'':old?.nums[j]??'')+'"></label>'}
+modal(name+' • '+m.value,(ref?'<p>ยอด Stock สิ้นเดือน (ใบ) • กรอกเฉพาะยอดใหม่ เว้นว่างเพื่อคงยอดเดิม หากหมดให้กรอก 0</p>'+history.filter(h=>h.id===0).map(h=>'<p>'+esc(h.source)+(h.special?' • แยก '+esc(h.special)+' จำนวน '+fmt(h.extra)+' ใบ ออกจากยอดมาตรฐาน':'')+'</p>').join('')+'<div class=grid>'+brands.map(input).join('')+'</div>':'<p>กรอกจำนวนเป็นใบ ใส่ 0 เมื่อไม่มี และนับแต่ละใบครั้งเดียว รวมเฉพาะของที่ยังอยู่หน้างาน แม้แยกไว้รอคืน/ขาย</p><div class=flex><label>วันที่นับ<input id=dt type=date required min="'+m.value+'-01" max="'+today+'" value="'+(old?.date||(today.startsWith(m.value)?today:''))+'"></label><label>ชื่อผู้ส่ง<input id=person required maxlength=100 value="'+esc(old?.person||'')+'"></label></div>'+fields.map((a,j)=>'<h3>'+brands[j]+' <span id=t'+j+' style="float:right"></span></h3><div class=grid>'+a.map(input).join('')+'</div>').join('')+'<p><label>หมายเหตุ / สาเหตุส่วนต่าง / ลิงก์หลักฐาน<textarea id=note maxlength=800>'+esc(old?.note||'')+'</textarea></label></p>')+'<h3 id=res></h3>'+(old?'<details><summary>ประวัติการบันทึก ('+history.length+')</summary>'+history.map(h=>'<p>'+esc(h.period)+' • '+(h.id===0?esc(h.source):time(h.stamp))+' • '+esc(h.person||'ยอดระบบ')+'<small>'+brands.map((b,j)=>b+' '+fmt((ref?h.nums:totals(h))[j])).join(' / ')+'</small>'+esc(h.note||'')+'</p>').join('')+'</details>':''),ref?'บันทึกยอดระบบ':old?'ยืนยันแก้ไขยอด':'ยืนยันส่งยอด')
+let inputs=[...d.querySelectorAll('input[type=number]')],nums=()=>inputs.map(x=>ref&&x.value===''?null:Number(x.value))
+function calc(){
+let a=nums().map((n,j)=>n??stock?.nums[j]??null)
+if(!ref)totals({nums:a}).forEach((x,j)=>$('t'+j).textContent=fmt(x)+' ใบ')
+$('res').innerHTML=(ref?'รวมยอดระบบที่มีข้อมูล ':'รวม ')+fmt(sum(a))+' ใบ'+(ref&&c?totals(c).map((x,j)=>'<div>'+brands[j]+' • นับ '+fmt(x)+' • '+(a[j]==null?'รอยอดระบบ':x===a[j]?'ตรงกัน':'<span class=bad>'+(x>a[j]?'เกิน ':'ขาด ')+fmt(Math.abs(x-a[j]))+'</span>')+'</div>').join(''):'')
+}
+calc();$('form').oninput=calc
+$('form').onsubmit=e=>{e.preventDefault();if(ref&&!nums().some(n=>n!==null))return alert('กรอกยอดใหม่อย่างน้อย 1 ช่อง หรือปิดหน้าต่างเพื่อคงยอดเดิม');load(kind,name,{nums:nums(),...(!ref?{person:$('person').value.trim(),date:$('dt').value,note:$('note').value}:{})},old?.period===m.value?old.id:0)}
+}
+function csv(){
+let out=[['เดือน','จุดนับ','สถานะ','วันที่นับ','ผู้ส่ง','เวลาส่งล่าสุด',...fields.flatMap((a,j)=>a.map(x=>brands[j]+' '+x)),...brands.flatMap(b=>[b+' นับจริง',b+' ระบบ',b+' ส่วนต่าง',b+' เดือนยอดระบบ']),'รวมจริง','หมายเหตุ','ที่มายอดระบบ','ชนิดแยกตามรายงานอ้างอิง','จำนวนแยกตามรายงานอ้างอิง']]
+for(let s of sites){
+let c=rows.find(r=>r.place===s.name&&r.kind==='count'),ref=stocks[s.name]
+out.push([m.value,s.name,c?'ส่งแล้ว':'ยังไม่ส่ง',c?.date,c?.person,c?time(c.stamp):'',...(c?.nums||Array(18).fill('')),...brands.flatMap((b,j)=>[c&&totals(c)[j],ref?.nums[j],c&&ref?.nums[j]!=null?totals(c)[j]-ref.nums[j]:'',ref?.months[j]]),c&&sum(c.nums),c?.note,ref?[...new Set(ref.sources.filter(Boolean))].join(' / '):'',ref?.special,ref?.extra])
+}
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+out.map(r=>r.map(x=>'"'+(typeof x==='string'&&/^\s*[=+@-]/.test(x)?"'":'')+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.download='Pallet-'+m.value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+load()
+</script></html>
