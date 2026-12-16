@@ -8,7 +8,7 @@
 // ===== ตั้งค่า: ใส่ URL ของ Apps Script Web app (ลงท้ายด้วย /exec) =====
 const API='https://script.google.com/macros/s/AKfycbxwSyxIIvyDLJfJxHorxD1_d9oWnYTGQdnH3j967jaYv7yHsQ-oUn6VPLjp4uZJeKSU/exec'
 // ======================================================================
-const $=id=>document.getElementById(id),m=$('m'),d=$('d'),app=$('app'),brands=['YFSC','CHEP','LOSCAM','PCC'],base=['วางสินค้า','เปล่า','รอเคลม','ชำรุด'],fields=[['แต้มแดง','แต้มเหลือง',...base],base,[...base,'คืน/ขาย'],['วางสินค้า','เปล่า','ชำรุด']],sum=a=>a.reduce((x,y)=>x+y,0),fmt=x=>x==null?'—':x.toLocaleString('en-US'),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),today=new Date(Date.now()+25200000).toISOString().slice(0,10)
+const $=id=>document.getElementById(id),m=$('m'),d=$('d'),app=$('app'),brands=['YFSC','CHEP','LOSCAM','ฮั่วเพ้ง'],base=['วางสินค้า','เปล่า','รอเคลม','ชำรุด'],fields=[['แต้มแดง','แต้มเหลือง',...base],base,[...base,'คืน/ขาย'],['วางสินค้า','เปล่า','ชำรุด']],sum=a=>a.reduce((x,y)=>x+y,0),fmt=x=>x==null?'—':x.toLocaleString('en-US'),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),today=new Date(Date.now()+25200000).toISOString().slice(0,10)
 let token=location.hash.slice(1),sites=[],rows=[],owner,filter='',timer
 let stocks={},report=null;m.value=new URLSearchParams(location.search).get('month')==='2026-11'?'2026-11':today.slice(0,7)
 function time(s){return new Date(s).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})}
@@ -89,6 +89,7 @@ $('form').onsubmit=e=>{e.preventDefault();if(ref&&!nums().some(n=>n!==null))retu
 }
 // ===== อัปโหลดรายงาน PDF (อ่านในเบราว์เซอร์ ไม่ส่งไฟล์ไปที่ใด) =====
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',bi={YFSC:0,CHEP:1,LOSCAM:2,PCC:3}
+const hw=s=>s.replace(/[\u0E31\u0E47-\u0E4E]/g,''),brandIdx=s=>{let u=s.toUpperCase();return bi[u]!==undefined?bi[u]:hw(s)==='ฮวเพง'?3:undefined}
 let pdfjsP
 function loadPdfjs(){
 return pdfjsP||(pdfjsP=new Promise((ok,no)=>{
@@ -124,7 +125,7 @@ const text=lines.filter(l=>!/^(Yusen|Loaned Equipment|Location TP|TP Filtering|E
 const re=/(.+?)\s(-?\d[\d,]*)\s(\d[\d,]*)\s-?\s?฿\s?[\d,.]+\s-?\s?฿\s?[\d,.]+\s-?\s?฿\s?[\d,.]+/g,res={};let m
 while(m=re.exec(text)){
 const s=siteIn(m[1]);if(!s)continue
-const v=parseInt(m[2].replace(/,/g,''),10),b=bi[s.rest.toUpperCase()]
+const v=parseInt(m[2].replace(/,/g,''),10),b=brandIdx(s.rest)
 if(b!==undefined)addRes(res,s.name,b,null,v);else if(s.rest)addRes(res,s.name,null,s.rest,v)
 }
 return res
@@ -134,7 +135,7 @@ const res={};let cur=null
 for(const l of lines){
 if(/^(Yusen|Equipment Stock|Type\b|\*Stock|Totals|3rd Party|Owned|Book Stock|Supplier)/.test(l))continue
 if(!/\d/.test(l)&&!/^Location/.test(l)){
-const u=l.toUpperCase();cur=/^YFSC$/.test(u)?{b:0}:/^CHEP/.test(u)?{b:1}:/^LOSCAM/.test(u)?{b:2}:/^PCC/.test(u)?{b:3}:{label:l};continue}
+const u=l.toUpperCase();cur=/^YFSC$/.test(u)?{b:0}:/^CHEP/.test(u)?{b:1}:/^LOSCAM/.test(u)?{b:2}:/^PCC/.test(u)||hw(l)==='ฮวเพง'?{b:3}:{label:l};continue}
 const m=l.match(/^(?:Location\s+)?(.+?)\s+(-?[\d,]+)$/)
 if(!cur||!m)continue
 let name=m[1].trim(),s=siteIn(name)
