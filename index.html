@@ -6,7 +6,7 @@
 <header><div><strong>YFSC</strong><span>ระบบควบคุมพาเลท</span></div></header><main><div class="flex top"><div><h1 id="title">ตรวจนับพาเลทรายเดือน</h1><small id="due"></small></div><input class=right type=month id=m aria-label="เดือนที่นับ"><button id=reload>↻ รีเฟรช</button></div><div id=app>กำลังโหลดข้อมูล…</div></main><dialog id=d></dialog><div id=toast role=status></div>
 <script>
 // ===== ตั้งค่า: ใส่ URL ของ Apps Script Web app (ลงท้ายด้วย /exec) =====
-const API='PASTE_APPS_SCRIPT_WEB_APP_URL_HERE'
+const API='https://script.google.com/macros/s/AKfycbxwSyxIIvyDLJfJxHorxD1_d9oWnYTGQdnH3j967jaYv7yHsQ-oUn6VPLjp4uZJeKSU/exec'
 // ======================================================================
 const $=id=>document.getElementById(id),m=$('m'),d=$('d'),app=$('app'),brands=['YFSC','CHEP','LOSCAM','PCC'],base=['วางสินค้า','เปล่า','รอเคลม','ชำรุด'],fields=[['แต้มแดง','แต้มเหลือง',...base],base,[...base,'คืน/ขาย'],['วางสินค้า','เปล่า','ชำรุด']],sum=a=>a.reduce((x,y)=>x+y,0),fmt=x=>x==null?'—':x.toLocaleString('en-US'),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),today=new Date(Date.now()+25200000).toISOString().slice(0,10)
 let token=location.hash.slice(1),sites=[],rows=[],owner,filter='',timer
