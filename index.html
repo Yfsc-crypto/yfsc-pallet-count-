@@ -53,7 +53,7 @@ if(filter==='wait'&&c||filter==='done'&&!c||filter==='diff'&&!delta?.some(Boolea
 let tag=c?(new Date(Date.parse(c.stamp)+25200000).toISOString().slice(0,10)>=due?'ส่งล่าช้า':'ส่งแล้ว'):late?'เกินกำหนด':'ยังไม่ส่ง'
 body+='<tr><td>'+esc(name)+'</td><td><span class="pill '+(tag==='ส่งแล้ว'?'ok':'')+'">'+tag+'</span></td>'+a.map((x,j)=>'<td>'+fmt(x)+(owner?'<small style="color:#15649f">'+fmt(ref?.nums[j])+'</small>'+variance(delta?.[j]):'')+'</td>').join('')+'<td><b>'+fmt(c?sum(a):null)+'</b></td>'+(owner?'<td class=compare>'+comparison(delta)+'<button onclick="edit('+i+',true)">'+(delta?delta.some(Boolean)?'<span class=bad>พบส่วนต่าง</span>':delta.includes(null)?'ตรงเฉพาะที่เทียบ':'ตรงกัน':ref?'ดูยอดระบบ':'+ ยอดระบบ')+'</button>'+(ref?'<small>'+[...new Set(ref.months.filter(Boolean))].join(' / ')+'</small>':'')+'</td>':'')+'<td><button onclick="edit('+i+',false)">'+(c?'ดู / แก้ไข':'ส่งยอด')+'</button>'+(owner?'<button onclick="linkFor('+i+')">ลิงก์</button>':'')+'</td></tr>'
 })
-app.innerHTML=(owner?'<div class=cards>'+card('ส่งยอดแล้ว',done+' / '+sites.length,'<progress value="'+done+'" max="'+sites.length+'"></progress>','#048467','M9 18l6 6 12-13')+card('รอส่งยอด',sites.length-done,'แห่ง','#e68613','M18 9a9 9 0 1 0 .1 0 M18 13v6l4 2')+card('นับได้รวม',fmt(total),'ใบ • เฉพาะที่ส่งแล้ว','#1264cd','M8 23h20M10 26v-3M26 26v-3M10 20v-9h16v9zM18 11v9')+card('ยอดไม่ตรง',checked?diff:'—','เทียบแล้ว '+checked+' จาก '+done+' แห่ง','#bd4b48','M9 25h18L18 9zM18 15v4M18 22v.2')+'</div>':'')+'<section><div class="flex bar"><h2>'+(owner?'สถานะรายจุดนับ':'ส่งยอดประจำเดือน')+'</h2>'+(owner?'<select class=right id=f><option value="">ทุกสถานะ</option><option value=wait>รอส่งยอด</option><option value=done>ส่งแล้วทั้งหมด</option><option value=diff>ยอดไม่ตรง</option></select><button onclick="csv()">↓ CSV</button><button class=blue onclick="add()">＋ เพิ่มจุดนับ</button>':'')+'</div>'+(!owner&&sites.length?'<div class=bar>'+esc(sites[0].name)+' <button class=blue onclick="edit(0,false)">เปิดแบบนับพาเลท</button></div>':'')+'<div class=scroll><table><tr><th>DC / โรงงาน</th><th>สถานะ</th>'+brands.map(x=>'<th>'+x+'</th>').join('')+'<th>นับรวม (ใบ)</th>'+(owner?'<th>ส่วนต่าง (ใบ)</th>':'')+'<th>จัดการ</th></tr>'+body+'</table></div>'+(!body?'<p class=bar>ไม่พบจุดนับสำหรับรอบหรือสถานะนี้</p>':'')+'</section><small>กรอก 0 เมื่อไม่มีพาเลท • นับพาเลทแต่ละใบเพียงช่องเดียว'+(owner?' • ส่วนต่าง = ยอดนับจริง − ยอดระบบ แยกตามประเภท • CSV รวมทุกจุดนับในเดือนที่เลือก':'')+'</small>'
+app.innerHTML=(owner?'<div class=cards>'+card('ส่งยอดแล้ว',done+' / '+sites.length,'<progress value="'+done+'" max="'+sites.length+'"></progress>','#048467','M9 18l6 6 12-13')+card('รอส่งยอด',sites.length-done,'แห่ง','#e68613','M18 9a9 9 0 1 0 .1 0 M18 13v6l4 2')+card('นับได้รวม',fmt(total),'ใบ • เฉพาะที่ส่งแล้ว','#1264cd','M8 23h20M10 26v-3M26 26v-3M10 20v-9h16v9zM18 11v9')+card('ยอดไม่ตรง',checked?diff:'—','เทียบแล้ว '+checked+' จาก '+done+' แห่ง','#bd4b48','M9 25h18L18 9zM18 15v4M18 22v.2')+'</div>':'')+'<section><div class="flex bar"><h2>'+(owner?'สถานะรายจุดนับ':'ส่งยอดประจำเดือน')+'</h2>'+(owner?'<select class=right id=f><option value="">ทุกสถานะ</option><option value=wait>รอส่งยอด</option><option value=done>ส่งแล้วทั้งหมด</option><option value=diff>ยอดไม่ตรง</option></select><button onclick="upload()">↑ อัปโหลด PDF</button><button onclick="csv()">↓ CSV</button><button class=blue onclick="add()">＋ เพิ่มจุดนับ</button>':'')+'</div>'+(!owner&&sites.length?'<div class=bar>'+esc(sites[0].name)+' <button class=blue onclick="edit(0,false)">เปิดแบบนับพาเลท</button></div>':'')+'<div class=scroll><table><tr><th>DC / โรงงาน</th><th>สถานะ</th>'+brands.map(x=>'<th>'+x+'</th>').join('')+'<th>นับรวม (ใบ)</th>'+(owner?'<th>ส่วนต่าง (ใบ)</th>':'')+'<th>จัดการ</th></tr>'+body+'</table></div>'+(!body?'<p class=bar>ไม่พบจุดนับสำหรับรอบหรือสถานะนี้</p>':'')+'</section><small>กรอก 0 เมื่อไม่มีพาเลท • นับพาเลทแต่ละใบเพียงช่องเดียว'+(owner?' • ส่วนต่าง = ยอดนับจริง − ยอดระบบ แยกตามประเภท • CSV รวมทุกจุดนับในเดือนที่เลือก':'')+'</small>'
 if(owner)app.querySelector('section .bar').insertAdjacentHTML('afterend','<div style="padding:0 20px 14px">แต่ละช่องเรียงจากบนลงล่างตามยอดนับจริง • <span style="color:#15649f">ยอดระบบ</span> • <b class=short>ขาด (−)</b> / <b class=over>เกิน (+)</b> / <b class=equal>ตรงกัน (0)</b><small>ยอดสุทธิรวมเฉพาะประเภทที่มีทั้งสองยอด เครื่องหมาย — หมายถึงข้อมูลไม่พอเปรียบเทียบ</small><small>ใช้ยอดเดิมแยกตามจุดนับและประเภทจนกว่าจะมียอดใหม่ • กดปุ่มในช่องส่วนต่างเพื่อดูเดือนต้นทางหรือบันทึกยอดใหม่</small></div>')
 if(report){
 let lines=report.map(([n,y,h,l,label,extra])=>'<tr><td>'+esc(n)+'</td>'+[y,h,l,extra].map(x=>'<td class="'+(x<0?'bad':'')+'">'+fmt(x)+'</td>').join('')+'<td>'+esc(label||'—')+'</td></tr>').join('')
@@ -76,7 +76,7 @@ $('form').onsubmit=e=>{e.preventDefault();filter='';load('add',$('n').value.trim
 function edit(i,ref){
 let name=sites[i].name,kind=ref?'ref':'count',history=rows.filter(r=>r.place===name&&r.kind===kind),stock=ref?stocks[name]:null,old=history[0],c=rows.find(r=>r.place===name&&r.kind==='count'),k=0
 function input(x){let j=k++;return '<label>'+x+(ref?'<small>เดิม '+fmt(stock?.nums[j])+' • '+(stock?.months[j]||'ไม่มีข้อมูล')+'</small>':'')+'<input placeholder="'+(ref?fmt(stock?.nums[j]):'')+'"  type=number min="'+(ref?-99999999:0)+'" max=99999999 step=1 '+(ref?'':'inputmode=numeric required')+' value="'+(ref?'':old?.nums[j]??'')+'"></label>'}
-modal(name+' • '+m.value,(ref?'<p>ยอด Stock สิ้นเดือน (ใบ) • กรอกเฉพาะยอดใหม่ เว้นว่างเพื่อคงยอดเดิม หากหมดให้กรอก 0</p>'+history.filter(h=>h.id===0).map(h=>'<p>'+esc(h.source)+(h.special?' • แยก '+esc(h.special)+' จำนวน '+fmt(h.extra)+' ใบ ออกจากยอดมาตรฐาน':'')+'</p>').join('')+'<div class=grid>'+brands.map(input).join('')+'</div>':'<p>กรอกจำนวนเป็นใบ ใส่ 0 เมื่อไม่มี และนับแต่ละใบครั้งเดียว รวมเฉพาะของที่ยังอยู่หน้างาน แม้แยกไว้รอคืน/ขาย</p><div class=flex><label>วันที่นับ<input id=dt type=date required min="'+m.value+'-01" max="'+today+'" value="'+(old?.date||(today.startsWith(m.value)?today:''))+'"></label><label>ชื่อผู้ส่ง<input id=person required maxlength=100 value="'+esc(old?.person||'')+'"></label></div>'+fields.map((a,j)=>'<h3>'+brands[j]+' <span id=t'+j+' style="float:right"></span></h3><div class=grid>'+a.map(input).join('')+'</div>').join('')+'<p><label>หมายเหตุ / สาเหตุส่วนต่าง / ลิงก์หลักฐาน<textarea id=note maxlength=800>'+esc(old?.note||'')+'</textarea></label></p>')+'<h3 id=res></h3>'+(old?'<details><summary>ประวัติการบันทึก ('+history.length+')</summary>'+history.map(h=>'<p>'+esc(h.period)+' • '+(h.id===0?esc(h.source):time(h.stamp))+' • '+esc(h.person||'ยอดระบบ')+'<small>'+brands.map((b,j)=>b+' '+fmt((ref?h.nums:totals(h))[j])).join(' / ')+'</small>'+esc(h.note||'')+'</p>').join('')+'</details>':''),ref?'บันทึกยอดระบบ':old?'ยืนยันแก้ไขยอด':'ยืนยันส่งยอด')
+modal(name+' • '+m.value,(ref?'<p>ยอด Stock สิ้นเดือน (ใบ) • กรอกเฉพาะยอดใหม่ เว้นว่างเพื่อคงยอดเดิม หากหมดให้กรอก 0</p>'+history.filter(h=>h.id===0||h.special).map(h=>'<p>'+esc(h.source)+(h.special?' • แยก '+esc(h.special)+' จำนวน '+fmt(h.extra)+' ใบ ออกจากยอดมาตรฐาน':'')+'</p>').join('')+'<div class=grid>'+brands.map(input).join('')+'</div>':'<p>กรอกจำนวนเป็นใบ ใส่ 0 เมื่อไม่มี และนับแต่ละใบครั้งเดียว รวมเฉพาะของที่ยังอยู่หน้างาน แม้แยกไว้รอคืน/ขาย</p><div class=flex><label>วันที่นับ<input id=dt type=date required min="'+m.value+'-01" max="'+today+'" value="'+(old?.date||(today.startsWith(m.value)?today:''))+'"></label><label>ชื่อผู้ส่ง<input id=person required maxlength=100 value="'+esc(old?.person||'')+'"></label></div>'+fields.map((a,j)=>'<h3>'+brands[j]+' <span id=t'+j+' style="float:right"></span></h3><div class=grid>'+a.map(input).join('')+'</div>').join('')+'<p><label>หมายเหตุ / สาเหตุส่วนต่าง / ลิงก์หลักฐาน<textarea id=note maxlength=800>'+esc(old?.note||'')+'</textarea></label></p>')+'<h3 id=res></h3>'+(old?'<details><summary>ประวัติการบันทึก ('+history.length+')</summary>'+history.map(h=>'<p>'+esc(h.period)+' • '+(h.id===0?esc(h.source):time(h.stamp)+(h.source?' • '+esc(h.source):''))+' • '+esc(h.person||'ยอดระบบ')+'<small>'+brands.map((b,j)=>b+' '+fmt((ref?h.nums:totals(h))[j])).join(' / ')+'</small>'+esc(h.note||'')+'</p>').join('')+'</details>':''),ref?'บันทึกยอดระบบ':old?'ยืนยันแก้ไขยอด':'ยืนยันส่งยอด')
 let inputs=[...d.querySelectorAll('input[type=number]')],nums=()=>inputs.map(x=>ref&&x.value===''?null:Number(x.value))
 function calc(){
 let a=nums().map((n,j)=>n??stock?.nums[j]??null)
@@ -85,6 +85,90 @@ $('res').innerHTML=(ref?'รวมยอดระบบที่มีข้อ�
 }
 calc();$('form').oninput=calc
 $('form').onsubmit=e=>{e.preventDefault();if(ref&&!nums().some(n=>n!==null))return alert('กรอกยอดใหม่อย่างน้อย 1 ช่อง หรือปิดหน้าต่างเพื่อคงยอดเดิม');load(kind,name,{nums:nums(),...(!ref?{person:$('person').value.trim(),date:$('dt').value,note:$('note').value}:{})},old?.period===m.value?old.id:0)}
+}
+// ===== อัปโหลดรายงาน PDF (อ่านในเบราว์เซอร์ ไม่ส่งไฟล์ไปที่ใด) =====
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',bi={YFSC:0,CHEP:1,LOSCAM:2,PCC:3}
+let pdfjsP
+function loadPdfjs(){
+return pdfjsP||(pdfjsP=new Promise((ok,no)=>{
+const s=document.createElement('script');s.src=PDFJS+'pdf.min.js'
+s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';ok(pdfjsLib)}
+s.onerror=()=>{pdfjsP=null;no(Error('โหลดตัวอ่าน PDF ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'))}
+document.head.appendChild(s)}))
+}
+async function pdfLines(file){
+const lib=await loadPdfjs(),pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[]
+for(let p=1;p<=pdf.numPages;p++){
+const tc=await(await pdf.getPage(p)).getTextContent()
+const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y)
+let line=[],y=0
+const flush=()=>{if(line.length)out.push(line.sort((a,b)=>a.x-b.x).map(t=>t.s.trim()).join(' ').replace(/\s+/g,' ').trim());line=[]}
+for(const t of it){if(line.length&&Math.abs(t.y-y)>3)flush();if(!line.length)y=t.y;line.push(t)}
+flush()
+}
+return out
+}
+function siteIn(text){
+let tn=text.replace(/\s+/g,' ').trim(),tl=tn.toLowerCase(),best=null,at=-1
+for(const{name}of sites){let k=tl.indexOf(name.toLowerCase());if(k>=0&&(!best||name.length>best.length)){best=name;at=k}}
+return best?{name:best,rest:tn.slice(at+best.length).trim()}:null
+}
+function addRes(res,place,idx,label,v){
+let r=res[place]||(res[place]={nums:[null,null,null,null],labels:[],extra:null})
+if(idx!=null)r.nums[idx]=(r.nums[idx]||0)+v
+else{if(label&&!r.labels.includes(label))r.labels.push(label);r.extra=(r.extra||0)+v}
+}
+function parseLoaned(lines){
+const text=lines.filter(l=>!/^(Yusen|Loaned Equipment|Location TP|TP Filtering|Equipment:|Trading Partner|\*Number of days|Net owned)/.test(l)).join(' ')
+const re=/(.+?)\s(-?\d[\d,]*)\s(\d[\d,]*)\s-?\s?฿\s?[\d,.]+\s-?\s?฿\s?[\d,.]+\s-?\s?฿\s?[\d,.]+/g,res={};let m
+while(m=re.exec(text)){
+const s=siteIn(m[1]);if(!s)continue
+const v=parseInt(m[2].replace(/,/g,''),10),b=bi[s.rest.toUpperCase()]
+if(b!==undefined)addRes(res,s.name,b,null,v);else if(s.rest)addRes(res,s.name,null,s.rest,v)
+}
+return res
+}
+function parseStock(lines){
+const res={};let cur=null
+for(const l of lines){
+if(/^(Yusen|Equipment Stock|Type\b|\*Stock|Totals|3rd Party|Owned|Book Stock|Supplier)/.test(l))continue
+if(!/\d/.test(l)&&!/^Location/.test(l)){
+const u=l.toUpperCase();cur=/^YFSC$/.test(u)?{b:0}:/^CHEP/.test(u)?{b:1}:/^LOSCAM/.test(u)?{b:2}:/^PCC/.test(u)?{b:3}:{label:l};continue}
+const m=l.match(/^(?:Location\s+)?(.+?)\s+(-?[\d,]+)$/)
+if(!cur||!m)continue
+let name=m[1].trim(),s=siteIn(name)
+if(!s||s.rest){let a=/^WH1/i.test(name)&&sites.find(x=>/^WH1/i.test(x.name));if(a)s={name:a.name,rest:''};else if(!s||s.rest)continue}
+const v=parseInt(m[2].replace(/,/g,''),10)
+if(cur.b!=null)addRes(res,s.name,cur.b,null,v);else addRes(res,s.name,null,cur.label,v)
+}
+return res
+}
+async function readReport(file){
+const lines=await pdfLines(file),head=lines.slice(0,8).join(' ')
+if(!lines.length)throw Error(file.name+': อ่านข้อความไม่ได้ (ไฟล์อาจเป็นรูปสแกน)')
+const type=/Loaned Equipment/i.test(head)?'loan':/Equipment Stock Level/i.test(head)?'stock':null
+if(!type)throw Error(file.name+': ไม่ใช่รายงาน Loaned Equipment หรือ Equipment Stock Level')
+const dt=head.match(/(\d{2})\/(\d{2})\/(\d{4})/)
+if(!dt)throw Error(file.name+': ไม่พบวันที่ของรายงาน')
+const yr=+dt[3]>2400?+dt[3]-543:+dt[3],name=type==='loan'?'Loaned Equipment':'Equipment Stock Level',period=yr+'-'+dt[2],source='รายงาน '+name+' '+dt[1]+'/'+dt[2]+'/'+yr
+const res=type==='loan'?parseLoaned(lines):parseStock(lines)
+const items=Object.entries(res).map(([place,r])=>({place,nums:r.nums,special:r.labels.join(' + '),extra:r.labels.length?r.extra:null,source,period})).filter(i=>i.nums.some(n=>n!==null)||i.special)
+if(!items.length)throw Error(file.name+': ไม่พบจุดนับที่ตรงกับรายชื่อในระบบ')
+return{file:file.name,name,source,period,items}
+}
+function upload(){
+modal('อัปโหลดรายงาน PDF','<p>เลือกไฟล์ Loaned Equipment (โรงงาน) และ/หรือ Equipment Stock Level (DC) ได้หลายไฟล์พร้อมกัน ระบบอ่านไฟล์ในเบราว์เซอร์ของคุณ ไม่ส่งไฟล์ไปที่ใด แล้วให้ตรวจก่อนกดบันทึก</p><input type=file id=pdf accept=".pdf,application/pdf" multiple style="width:100%"><div id=prev></div>')
+$('form').onsubmit=e=>e.preventDefault()
+$('pdf').onchange=async e=>{
+const box=$('prev');box.textContent='กำลังอ่านไฟล์…'
+try{
+const reps=[];for(const f of e.target.files)reps.push(await readReport(f))
+if(!reps.length){box.textContent='';return}
+const all=new Set(reps.flatMap(r=>r.items.map(i=>i.place))),n=reps.reduce((a,r)=>a+r.items.length,0),later=reps.filter(r=>r.period>m.value).map(r=>r.period)
+box.innerHTML=reps.map(r=>'<h3>'+esc(r.source)+' • บันทึกเป็นยอดของเดือน '+r.period+'</h3><div class=scroll><table><tr><th>จุดนับ</th>'+brands.map(b=>'<th>'+b+'</th>').join('')+'<th>ชนิดพิเศษ</th></tr>'+r.items.map(i=>'<tr><td>'+esc(i.place)+'</td>'+i.nums.map(x=>'<td>'+fmt(x)+'</td>').join('')+'<td>'+(i.special?esc(i.special)+' • '+fmt(i.extra):'—')+'</td></tr>').join('')+'</table></div>').join('')+'<small>— = ไม่มีข้อมูลในรายงาน (ไม่เปลี่ยนยอดเดิม) • ชนิดพิเศษไม่รวมในยอดเปรียบเทียบ</small>'+(sites.some(s=>!all.has(s.name))?'<p><small>ไม่พบในรายงาน (ยอดเดิมไม่เปลี่ยน): '+sites.filter(s=>!all.has(s.name)).map(s=>esc(s.name)).join(', ')+'</small></p>':'')+(later.length?'<p class=bad>รายงานของเดือน '+[...new Set(later)].join(', ')+' จะแสดงเมื่อเลือกเดือนนั้นหรือหลังจากนั้น</p>':'')+'<p><button type=button class=blue id=go style="width:100%">บันทึกยอดระบบ '+n+' รายการ</button></p>'
+$('go').onclick=()=>{$('go').disabled=true;load('refimport','ยอดระบบจาก PDF',{items:reps.flatMap(r=>r.items)})}
+}catch(err){box.innerHTML='<p class=bad>'+esc(err.message)+'</p>'}
+}
 }
 function csv(){
 let out=[['เดือน','จุดนับ','สถานะ','วันที่นับ','ผู้ส่ง','เวลาส่งล่าสุด',...fields.flatMap((a,j)=>a.map(x=>brands[j]+' '+x)),...brands.flatMap(b=>[b+' นับจริง',b+' ระบบ',b+' ส่วนต่าง',b+' เดือนยอดระบบ']),'รวมจริง','หมายเหตุ','ที่มายอดระบบ','ชนิดแยกตามรายงานอ้างอิง','จำนวนแยกตามรายงานอ้างอิง']]
